@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Cambio VES · BCV</title>
+<meta name="description" content="Calculadora de cambio Bolívares / Dólar BCV / Euro con tasas en tiempo real">
+<meta name="theme-color" content="#0B0F17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F17'/%3E%3Cpath d='M32 10v44M23 20h11a8 8 0 1 1 0 16h-6a8 8 0 1 0 0 16h14' stroke='%2300E676' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0F17;
+    --bg-radial: radial-gradient(120% 100% at 50% -10%, #10192b 0%, #0B0F17 55%);
+    --card:#161D2A;
+    --card-2:#131a26;
+    --border:#232D3F;
+    --border-soft: rgba(35,45,63,.7);
+    --text:#EAF0FB;
+    --text-dim:#8A95A8;
+    --text-faint:#5A6579;
+    --usd:#00E676;
+    --usd-dim: rgba(0,230,118,.12);
+    --eur:#00D1FF;
+    --eur-dim: rgba(0,209,255,.12);
+    --accent: var(--usd);
+    --accent-dim: var(--usd-dim);
+    --danger:#FF5C6C;
+    --radius-lg:22px;
+    --radius-md:16px;
+    --radius-sm:12px;
+    --shadow-card: 0 10px 30px -12px rgba(0,0,0,.55);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100dvh;
+    background: var(--bg-radial);
+    color:var(--text);
+    font-family:'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding: 28px 16px 60px;
+  }
+
+  @media (min-width:640px){
+    body{ padding: 56px 16px 80px; align-items:center; min-height:100dvh; }
+  }
+
+  .app{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    animation: rise .5s cubic-bezier(.16,1,.3,1);
+  }
+
+  @keyframes rise{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- Header ---------- */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 2px 4px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:38px; height:38px; border-radius:11px;
+    background: linear-gradient(145deg, var(--usd), var(--eur));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 6px 18px -6px rgba(0,230,118,.45);
+  }
+  .brand-mark svg{ width:20px; height:20px; }
+  .brand-text h1{ font-size:16px; margin:0; font-weight:800; letter-spacing:-.02em; }
+  .brand-text span{ font-size:11.5px; color:var(--text-dim); font-weight:500; }
+
+  .icon-btn{
+    width:38px; height:38px; border-radius:12px;
+    background: var(--card);
+    border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-dim);
+    cursor:pointer;
+    transition: transform .15s ease, border-color .2s ease, color .2s ease, background .2s ease;
+  }
+  .icon-btn svg{ width:17px; height:17px; }
+  .icon-btn:active{ transform: scale(.9); }
+  .icon-btn:hover{ color:var(--text); border-color: var(--border-soft); }
+
+  /* ---------- Rate chip ---------- */
+  .chip-row{ display:flex; justify-content:center; }
+  .chip{
+    display:inline-flex; align-items:center; gap:7px;
+    background: var(--card);
+    border:1px solid var(--border);
+    padding: 7px 14px 7px 10px;
+    border-radius: 100px;
+    font-size:12px;
+    color:var(--text-dim);
+    font-weight:500;
+    transition: border-color .3s ease;
+  }
+  .chip.is-fresh{ border-color: rgba(0,230,118,.35); }
+  .chip svg{ width:13px; height:13px; color: var(--accent); flex-shrink:0; transition: color .3s ease; }
+  .chip b{ color:var(--text); font-weight:600; }
+  .chip .dot{
+    width:6px; height:6px; border-radius:50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    transition: background .3s ease, box-shadow .3s ease;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  /* ---------- Currency selector ---------- */
+  .selector{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cur-card{
+    position:relative;
+    background: var(--card);
+    border:1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 14px 13px;
+    text-align:left;
+    cursor:pointer;
+    color:var(--text);
+    font-family:inherit;
+    display:flex; flex-direction:column; gap:10px;
+    transition: border-color .25s ease, background .25s ease, transform .15s ease, box-shadow .25s ease;
+    overflow:hidden;
+  }
+  .cur-card:active{ transform: scale(.97); }
+  .cur-card::after{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(120px 80px at 85% -10%, currentColor, transparent 70%);
+    opacity:0; transition: opacity .3s ease;
+    pointer-events:none;
+  }
+  .cur-card .cur-top{ display:flex; align-items:center; justify-content:space-between; }
+  .cur-card .cur-badge{
+    width:34px; height:34px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(255,255,255,.04);
+    border:1px solid var(--border);
+    transition: background .25s ease, border-color .25s ease;
+  }
+  .cur-card .cur-badge svg{ width:18px; height:18px; color:var(--text-dim); transition: color .25s ease; }
+  .cur-card .cur-name{ font-size:13.5px; font-weight:700; }
+  .cur-card .cur-rate{ font-size:15px; font-weight:800; font-family:'JetBrains Mono', monospace; letter-spacing:-.02em; }
+  .cur-card .cur-sub{ font-size:10.5px; color:var(--text-faint); font-weight:500; text-transform:uppercase; letter-spacing:.04em; }
+  .cur-card .check{
+    width:20px; height:20px; border-radius:50%;
+    border:1.5px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    transition: all .25s ease;
+    flex-shrink:0;
+  }
+  .cur-card .check svg{ width:11px; height:11px; opacity:0; transform: scale(.5); transition: all .2s ease; color:#06110b; }
+
+  .cur-card.usd{ color:var(--usd); }
+  .cur-card.eur{ color:var(--eur); }
+
+  .cur-card.active{ background: var(--card-2); box-shadow: var(--shadow-card); }
+  .cur-card.usd.active{ border-color: var(--usd); }
+  .cur-card.eur.active{ border-color: var(--eur); }
+  .cur-card.active::after{ opacity:.10; }
+  .cur-card.usd.active .cur-badge{ background: var(--usd-dim); border-color: rgba(0,230,118,.4); }
+  .cur-card.eur.active .cur-badge{ background: var(--eur-dim); border-color: rgba(0,209,255,.4); }
+  .cur-card.usd.active .cur-badge svg{ color:var(--usd); }
+  .cur-card.eur.active .cur-badge svg{ color:var(--eur); }
+  .cur-card.usd.active .check{ background:var(--usd); border-color:var(--usd); }
+  .cur-card.eur.active .check{ background:var(--eur); border-color:var(--eur); }
+  .cur-card.active .check svg{ opacity:1; transform:scale(1); }
+  .cur-card.active .cur-rate{ color: var(--text); }
+  .cur-card .cur-rate{ color: var(--text-dim); }
+
+  /* ---------- Converter card ---------- */
+  .converter{
+    background: var(--card);
+    border:1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+    display:flex; flex-direction:column; gap:4px;
+    position:relative;
+  }
+
+  .field{ padding: 12px 4px; }
+  .field-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .field-label{ display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--text-dim); }
+  .field-label .flag{
+    width:20px; height:20px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    background: rgba(255,255,255,.05); border:1px solid var(--border);
+  }
+  .field-label .flag svg{ width:12px; height:12px; }
+  .field-tag{
+    font-size:10px; font-weight:700; letter-spacing:.03em;
+    color: var(--text-faint);
+    background: rgba(255,255,255,.03);
+    border:1px solid var(--border);
+    padding:3px 8px; border-radius:100px;
+  }
+
+  .field-body{
+    display:flex; align-items:center; gap:8px;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 6px;
+    transition: border-color .25s ease;
+  }
+  .field-body.focused{ border-color: var(--accent-focus, var(--usd)); }
+
+  .field-body input{
+    flex:1; min-width:0;
+    background:transparent; border:none; outline:none;
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 26px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    padding: 4px 0;
+  }
+  .field-body input::placeholder{ color: var(--text-faint); font-weight:500; }
+  .field-body input::-webkit-outer-spin-button,
+  .field-body input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .field-body input[type=number]{ -moz-appearance:textfield; }
+
+  .copy-btn{
+    width:34px; height:34px; flex-shrink:0;
+    border-radius:10px;
+    background: rgba(255,255,255,.03);
+    border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    color:var(--text-dim);
+    transition: all .2s ease;
+  }
+  .copy-btn svg{ width:15px; height:15px; transition: all .2s ease; }
+  .copy-btn:active{ transform: scale(.88); }
+  .copy-btn:hover{ color:var(--text); border-color:var(--border-soft); }
+  .copy-btn.copied{ color:#06110b; background: var(--usd); border-color: var(--usd); }
+  .copy-btn .icon-copy{ position:relative; }
+  .copy-btn .icon-check{ display:none; }
+  .copy-btn.copied .icon-copy{ display:none; }
+  .copy-btn.copied .icon-check{ display:block; }
+
+  /* swap button */
+  .swap-row{ display:flex; align-items:center; gap:12px; margin: 2px 0; }
+  .swap-line{ flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+  .swap-btn{
+    width:40px; height:40px; border-radius:50%;
+    background: var(--card-2);
+    border:1.5px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color: var(--accent);
+    cursor:pointer;
+    flex-shrink:0;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), border-color .25s ease, color .3s ease;
+  }
+  .swap-btn svg{ width:17px; height:17px; }
+  .swap-btn:active{ transform: scale(.85) rotate(180deg); }
+  .swap-btn.spin{ transform: rotate(180deg); }
+
+  /* rate footer inside card */
+  .rate-line{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    font-size:12px; color:var(--text-dim); font-weight:500;
+    padding-top:14px; margin-top:8px;
+    border-top:1px dashed var(--border);
+  }
+  .rate-line b{ color:var(--text); font-family:'JetBrains Mono', monospace; font-weight:700; }
+  .rate-line .accent{ color: var(--accent); }
+
+  /* ---------- Action row ---------- */
+  .actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .action-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding: 13px;
+    border-radius: var(--radius-md);
+    border:1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family:inherit;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    transition: transform .15s ease, border-color .2s ease, background .2s ease;
+  }
+  .action-btn svg{ width:16px; height:16px; }
+  .action-btn:active{ transform: scale(.96); }
+  .action-btn.primary{
+    background: linear-gradient(135deg, var(--usd), #00c766);
+    color:#06150c;
+    border-color: transparent;
+    box-shadow: 0 10px 24px -10px rgba(0,230,118,.5);
+  }
+  .action-btn.ghost:hover{ border-color: var(--border-soft); background: var(--card-2); }
+
+  .foot-note{ text-align:center; font-size:11px; color:var(--text-faint); padding-top:4px; line-height:1.6; }
+  .foot-note a{ color: var(--text-dim); }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform: translateX(-50%) translateY(20px);
+    background: var(--card-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:11px 18px;
+    border-radius: 100px;
+    font-size:13px; font-weight:600;
+    display:flex; align-items:center; gap:8px;
+    box-shadow: 0 14px 34px -12px rgba(0,0,0,.6);
+    opacity:0; pointer-events:none;
+    transition: all .35s cubic-bezier(.16,1,.3,1);
+    z-index:60;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+  .toast svg{ width:15px; height:15px; color:var(--usd); flex-shrink:0; }
+
+  /* ---------- Share modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background: rgba(5,8,13,.72);
+    backdrop-filter: blur(6px);
+    display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition: opacity .3s ease;
+    z-index:80;
+    padding:0;
+  }
+  @media (min-width:640px){ .modal-overlay{ align-items:center; } }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+
+  .modal{
+    width:100%; max-width:420px;
+    background: var(--card);
+    border:1px solid var(--border);
+    border-radius: 26px 26px 0 0;
+    padding: 22px 22px 30px;
+    transform: translateY(30px);
+    transition: transform .35s cubic-bezier(.16,1,.3,1);
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+  }
+  @media (min-width:640px){ .modal{ border-radius:24px; padding:26px; } }
+  .modal-overlay.open .modal{ transform: translateY(0); }
+
+  .modal-handle{ width:38px; height:4px; border-radius:10px; background: var(--border); margin-bottom:2px; }
+  @media (min-width:640px){ .modal-handle{ display:none; } }
+
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; width:100%; }
+  .modal-head h3{ margin:0; font-size:16px; font-weight:800; }
+  .modal-close{ width:32px; height:32px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-dim); cursor:pointer; }
+  .modal-close svg{ width:14px; height:14px; }
+
+  .qr-frame{
+    width:200px; height:200px;
+    background:#fff;
+    border-radius:18px;
+    padding:14px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 14px 30px -10px rgba(0,230,118,.25);
+  }
+  .qr-frame img{ width:100%; height:100%; image-rendering: pixelated; border-radius:6px; }
+  .qr-frame .qr-loading{ font-size:11px; color:#888; font-weight:600; }
+
+  .modal-url{
+    width:100%;
+    display:flex; align-items:center; gap:8px;
+    background: var(--card-2);
+    border:1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 10px 10px 14px;
+  }
+  .modal-url span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; color:var(--text-dim); font-family:'JetBrains Mono', monospace; }
+  .modal-url button{
+    width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,.04); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; color:var(--text-dim); cursor:pointer; flex-shrink:0;
+  }
+  .modal-url button svg{ width:14px; height:14px; }
+
+  .modal-caption{ font-size:12px; color:var(--text-faint); text-align:center; line-height:1.5; margin:0; }
+
+  ::selection{ background: var(--usd-dim); color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#06150c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Cambio VES</h1>
+        <span>BCV oficial · en vivo</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="refreshBtn" title="Actualizar tasa" aria-label="Actualizar tasa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="refreshIcon"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+
+  <!-- Rate chip -->
+  <div class="chip-row">
+    <div class="chip" id="rateChip">
+      <span class="dot"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <span>Tasa actualizada <b id="rateTimestamp">—</b></span>
+    </div>
+  </div>
+
+  <!-- Currency selector -->
+  <div class="selector">
+    <button class="cur-card usd active" id="btnUSD" data-currency="USD">
+      <div class="cur-top">
+        <div class="cur-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17.5 5.5h-6.2a3.3 3.3 0 0 0 0 6.6h1.4a3.3 3.3 0 0 1 0 6.6H6"/></svg>
+        </div>
+        <div class="check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+      </div>
+      <div class="cur-name">Dólar BCV</div>
+      <div class="cur-rate" id="usdRateLabel">Bs. —</div>
+      <div class="cur-sub">USD oficial</div>
+    </button>
+
+    <button class="cur-card eur" id="btnEUR" data-currency="EUR">
+      <div class="cur-top">
+        <div class="cur-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 6.2A7.5 7.5 0 1 0 18.5 17.8M4 10.5h10M4 13.5h8.5"/></svg>
+        </div>
+        <div class="check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+      </div>
+      <div class="cur-name">Euro</div>
+      <div class="cur-rate" id="eurRateLabel">Bs. —</div>
+      <div class="cur-sub">EUR oficial</div>
+    </button>
+  </div>
+
+  <!-- Converter -->
+  <div class="converter">
+
+    <div class="field">
+      <div class="field-head">
+        <div class="field-label">
+          <span class="flag" id="foreignFlag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </span>
+          <span id="foreignLabel">Dólar BCV</span>
+        </div>
+        <span class="field-tag" id="foreignTag">USD</span>
+      </div>
+      <div class="field-body" id="foreignBody">
+        <input type="text" inputmode="decimal" id="foreignInput" placeholder="0,00" autocomplete="off">
+        <button class="copy-btn" data-copy-target="foreignInput" aria-label="Copiar divisa">
+          <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>
+          <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="swap-row">
+      <div class="swap-line"></div>
+      <button class="swap-btn" id="swapBtn" aria-label="Invertir cálculo" title="Invertir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10 12 5 17 10M7 14 12 19 17 14"/></svg>
+      </button>
+      <div class="swap-line"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <div class="field-label">
+          <span class="flag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M16 5.5h-5.2a3 3 0 0 0 0 6h2.4a3 3 0 0 1 0 6H6"/></svg>
+          </span>
+          Bolívares
+        </div>
+        <span class="field-tag">VES</span>
+      </div>
+      <div class="field-body" id="vesBody">
+        <input type="text" inputmode="decimal" id="vesInput" placeholder="0,00" autocomplete="off">
+        <button class="copy-btn" data-copy-target="vesInput" aria-label="Copiar bolívares">
+          <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>
+          <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="rate-line">
+      <span>1 <span id="rateLineCode">USD</span> =</span>
+      <b><span class="accent" id="rateLineValue">—</span> Bs.</b>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="action-btn ghost" id="resetBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+      Limpiar
+    </button>
+    <button class="action-btn primary" id="shareBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5 15.4 17.5"/></svg>
+      Compartir
+    </button>
+  </div>
+
+  <p class="foot-note">Fuente: dolarapi.com — tasas BCV oficiales.<br>Desarrollador Sebastian Castellano</p>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toastText">Copiado</span>
+</div>
+
+<!-- Share modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <h3>Compartir app</h3>
+      <button class="modal-close" id="closeModal" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="qr-frame" id="qrFrame">
+      <span class="qr-loading">Generando QR…</span>
+    </div>
+    <div class="modal-url">
+      <span id="modalUrlText">—</span>
+      <button id="copyUrlBtn" aria-label="Copiar enlace">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>
+      </button>
+    </div>
+    <p class="modal-caption">Escanea el código para abrir la calculadora de cambio en otro dispositivo.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     1. TASAS — valores por defecto (se sobreescriben con la API)
+     ========================================================= */
+  let tasaUSD = 40.10;   // Bs. por 1 USD (BCV oficial)
+  let tasaEUR = 43.85;   // Bs. por 1 EUR (BCV oficial)
+  let lastUpdateLabel = null;
+
+  const API_USD = "https://ve.dolarapi.com/v1/dolares/oficial";
+  const API_EUR = "https://ve.dolarapi.com/v1/euros/oficial";
+
+  let currentCurrency = "USD"; // "USD" | "EUR"
+  let lastEdited = "ves";      // qué campo escribió el usuario por última vez
+
+  /* =========================================================
+     2. Referencias DOM
+     ========================================================= */
+  const $ = (id) => document.getElementById(id);
+
+  const vesInput      = $("vesInput");
+  const foreignInput  = $("foreignInput");
+  const vesBody       = $("vesBody");
+  const foreignBody   = $("foreignBody");
+  const foreignLabel  = $("foreignLabel");
+  const foreignTag    = $("foreignTag");
+  const foreignFlag   = $("foreignFlag");
+  const rateLineCode  = $("rateLineCode");
+  const rateLineValue = $("rateLineValue");
+  const usdRateLabel  = $("usdRateLabel");
+  const eurRateLabel  = $("eurRateLabel");
+  const rateChip      = $("rateChip");
+  const rateTimestamp = $("rateTimestamp");
+  const btnUSD        = $("btnUSD");
+  const btnEUR        = $("btnEUR");
+  const refreshBtn    = $("refreshBtn");
+  const refreshIcon   = $("refreshIcon");
+  const swapBtn       = $("swapBtn");
+  const resetBtn      = $("resetBtn");
+  const toast         = $("toast");
+  const toastText     = $("toastText");
+
+  const dollarIconPath = '<path d="M12 1v22M17 5.5h-6.2a3.3 3.3 0 0 0 0 6.6h1.4a3.3 3.3 0 0 1 0 6.6H6"/>';
+  const euroIconPath   = '<path d="M18.5 6.2A7.5 7.5 0 1 0 18.5 17.8M4 10.5h10M4 13.5h8.5"/>';
+
+  /* =========================================================
+     3. Utilidades numéricas
+     ========================================================= */
+  function parseInput(str){
+    if(str === null || str === undefined) return 0;
+    const raw = String(str).trim();
+    if(!raw) return 0;
+
+    const sign = raw.startsWith("-") ? "-" : "";
+    const cleaned = raw.replace(/-/g, "").replace(/\s/g, "").replace(/[^0-9,.-]/g, "");
+    if(!cleaned) return 0;
+
+    let normalized = cleaned;
+    const hasComma = cleaned.includes(",");
+    const hasDot = cleaned.includes(".");
+
+    if(hasComma && hasDot){
+      const lastComma = cleaned.lastIndexOf(",");
+      const lastDot = cleaned.lastIndexOf(".");
+      if(lastComma > lastDot){
+        normalized = cleaned.replace(/\./g, "").replace(",", ".");
+      } else {
+        normalized = cleaned.replace(/,/g, "");
+      }
+    } else if(hasComma){
+      const parts = cleaned.split(",");
+      if(parts.length === 2 && parts[1].length !== 3){
+        normalized = parts[0].replace(/\./g, "") + "." + parts[1];
+      } else {
+        normalized = cleaned.replace(/,/g, "");
+      }
+    } else if(hasDot){
+      const parts = cleaned.split(".");
+      if(parts.length === 2 && parts[1].length !== 3){
+        normalized = parts[0].replace(/,/g, "") + "." + parts[1];
+      } else {
+        normalized = cleaned.replace(/\./g, "");
+      }
+    }
+
+    const n = parseFloat(sign + normalized);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function formatNumber(n){
+    if(!isFinite(n)) return "";
+    return n.toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
+  }
+
+  function activeRate(){
+    return currentCurrency === "USD" ? tasaUSD : tasaEUR;
+  }
+
+  /* =========================================================
+     4. Conversión bidireccional
+     ========================================================= */
+  function recalcFromVes(){
+    const ves = parseInput(vesInput.value);
+    const rate = activeRate();
+    if(vesInput.value.trim() === ""){ foreignInput.value = ""; return; }
+    foreignInput.value = rate > 0 ? formatNumber(ves / rate) : "";
+  }
+
+  function recalcFromForeign(){
+    const foreign = parseInput(foreignInput.value);
+    const rate = activeRate();
+    if(foreignInput.value.trim() === ""){ vesInput.value = ""; return; }
+    vesInput.value = formatNumber(foreign * rate);
+  }
+
+  function recalcAll(){
+    if(lastEdited === "foreign"){ recalcFromForeign(); }
+    else { recalcFromVes(); }
+    updateRateLine();
+  }
+
+  function updateRateLine(){
+    rateLineCode.textContent = currentCurrency;
+    rateLineValue.textContent = formatNumber(activeRate());
+  }
+
+  vesInput.addEventListener("input", () => { lastEdited = "ves"; recalcFromVes(); });
+  foreignInput.addEventListener("input", () => { lastEdited = "foreign"; recalcFromForeign(); });
+
+  vesBody.querySelector("input").addEventListener("focus", ()=> vesBody.classList.add("focused"));
+  vesBody.querySelector("input").addEventListener("blur", ()=> vesBody.classList.remove("focused"));
+  foreignBody.querySelector("input").addEventListener("focus", ()=> foreignBody.classList.add("focused"));
+  foreignBody.querySelector("input").addEventListener("blur", ()=> foreignBody.classList.remove("focused"));
+
+  /* =========================================================
+     5. Selector de moneda
+     ========================================================= */
+  function setCurrency(cur){
+    currentCurrency = cur;
+    btnUSD.classList.toggle("active", cur === "USD");
+    btnEUR.classList.toggle("active", cur === "EUR");
+
+    document.documentElement.style.setProperty("--accent", cur === "USD" ? "var(--usd)" : "var(--eur)");
+    document.documentElement.style.setProperty("--accent-dim", cur === "USD" ? "var(--usd-dim)" : "var(--eur-dim)");
+    vesBody.style.setProperty("--accent-focus", cur === "USD" ? "var(--usd)" : "var(--eur)");
+    foreignBody.style.setProperty("--accent-focus", cur === "USD" ? "var(--usd)" : "var(--eur)");
+
+    if(cur === "USD"){
+      foreignLabel.textContent = "Dólar BCV";
+      foreignTag.textContent = "USD";
+      foreignFlag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+dollarIconPath+'</svg>';
+    } else {
+      foreignLabel.textContent = "Euro";
+      foreignTag.textContent = "EUR";
+      foreignFlag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+euroIconPath+'</svg>';
+    }
+    recalcAll();
+  }
+
+  btnUSD.addEventListener("click", () => setCurrency("USD"));
+  btnEUR.addEventListener("click", () => setCurrency("EUR"));
+
+  /* =========================================================
+     6. Swap / reset
+     ========================================================= */
+  swapBtn.addEventListener("click", () => {
+    swapBtn.classList.add("spin");
+    setTimeout(()=> swapBtn.classList.remove("spin"), 400);
+    const v = vesInput.value, f = foreignInput.value;
+    if(lastEdited === "ves" && v){
+      // vuelve a calcular a partir del campo divisa como si fuera el editado
+      lastEdited = "foreign";
+      recalcFromForeign();
+    } else if(f) {
+      lastEdited = "ves";
+      recalcFromVes();
+    } else {
+      vesInput.value = f;
+      foreignInput.value = v;
+    }
+  });
+
+  resetBtn.addEventListener("click", () => {
+    vesInput.value = "";
+    foreignInput.value = "";
+    lastEdited = "ves";
+    vesInput.focus();
+  });
+
+  /* =========================================================
+     7. Copiar al portapapeles
+     ========================================================= */
+  document.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.getAttribute("data-copy-target");
+      const input = $(targetId);
+      const value = (input.value || "0").trim();
+      try{
+        await navigator.clipboard.writeText(value);
+      }catch(e){
+        const tmp = document.createElement("textarea");
+        tmp.value = value;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      btn.classList.add("copied");
+      showToast("Valor copiado");
+      setTimeout(()=> btn.classList.remove("copied"), 1500);
+    });
+  });
+
+  function showToast(msg){
+    toastText.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> toast.classList.remove("show"), 1800);
+  }
+
+  /* =========================================================
+     8. Tasas — carga desde la API dolarapi.com
+     ========================================================= */
+  function formatTimestamp(iso){
+    let d;
+    try{ d = iso ? new Date(iso) : new Date(); }catch(e){ d = new Date(); }
+    if(isNaN(d.getTime())) d = new Date();
+
+    const dd = String(d.getDate()).padStart(2,"0");
+    const mm = String(d.getMonth()+1).padStart(2,"0");
+    let h = d.getHours();
+    const min = String(d.getMinutes()).padStart(2,"0");
+    const ampm = h >= 12 ? "pm" : "am";
+    h = h % 12; if(h === 0) h = 12;
+
+    return `${dd}/${mm} - ${h}:${min} ${ampm}`;
+  }
+
+  function getCurrentTimestamp(){
+    return formatTimestamp(new Date().toISOString());
+  }
+
+  async function fetchRate(url){
+    const res = await fetch(url, { cache: "no-store" });
+    if(!res.ok) throw new Error("network");
+    const data = await res.json();
+    const rate = data.promedio || data.venta || data.compra;
+    return { rate: Number(rate), fecha: data.fechaActualizacion };
+  }
+
+  async function fetchRates(showFeedback){
+    if(showFeedback){ refreshIcon.style.transition = "transform .6s ease"; refreshIcon.style.transform = "rotate(360deg)"; }
+    try{
+      const [usd, eur] = await Promise.all([ fetchRate(API_USD), fetchRate(API_EUR) ]);
+      if(usd.rate) tasaUSD = usd.rate;
+      if(eur.rate) tasaEUR = eur.rate;
+      lastUpdateLabel = getCurrentTimestamp();
+      rateChip.classList.add("is-fresh");
+      if(showFeedback) showToast("Tasas actualizadas");
+    }catch(err){
+      lastUpdateLabel = lastUpdateLabel || formatTimestamp(null) + " (offline)";
+      if(showFeedback) showToast("Sin conexión, usando última tasa");
+    }finally{
+      usdRateLabel.textContent = "Bs. " + formatNumber(tasaUSD);
+      eurRateLabel.textContent = "Bs. " + formatNumber(tasaEUR);
+      rateTimestamp.textContent = lastUpdateLabel;
+      updateRateLine();
+      recalcAll();
+      if(showFeedback) setTimeout(()=>{ refreshIcon.style.transform = "rotate(0deg)"; }, 50);
+    }
+  }
+
+  refreshBtn.addEventListener("click", () => fetchRates(true));
+
+  /* =========================================================
+     9. Compartir + QR
+     ========================================================= */
+  const shareModal   = $("shareModal");
+  const shareBtn     = $("shareBtn");
+  const closeModal   = $("closeModal");
+  const qrFrame      = $("qrFrame");
+  const modalUrlText = $("modalUrlText");
+  const copyUrlBtn   = $("copyUrlBtn");
+
+  function pageUrl(){
+    // Usar la URL actual (sin fragmento) para que el QR refleje dónde está abierta la página
+    return window.location.href.split("#")[0];
+  }
+
+  function openShare(){
+    const url = pageUrl();
+    modalUrlText.textContent = url.replace(/^https?:\/\//,"");
+    qrFrame.innerHTML = '<span class="qr-loading">Generando QR…</span>';
+
+    const qrApis = [
+      "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=",
+      "https://chart.googleapis.com/chart?chs=280x280&cht=qr&chl="
+    ];
+    let attempt = 0;
+
+    function tryLoad(){
+      const src = qrApis[attempt] + encodeURIComponent(url);
+      const img = new Image();
+      img.alt = "Código QR de la página";
+      img.decoding = 'async';
+      img.onload = () => { qrFrame.innerHTML = ""; qrFrame.appendChild(img); };
+      img.onerror = () => {
+        attempt++;
+        if(attempt < qrApis.length) tryLoad();
+        else qrFrame.innerHTML = '<span class="qr-loading">No se pudo generar el QR</span>';
+      };
+      // start loading
+      img.src = src;
+    }
+
+    tryLoad();
+    shareModal.classList.add("open");
+  }
+
+  async function nativeShareOrModal(){
+    // Generar QR inmediatamente al presionar compartir
+    openShare();
+    if(navigator.share){
+      try{
+        await navigator.share({
+          title: "Cambio VES · BCV",
+          text: "Calculadora de cambio Bolívares / Dólar BCV / Euro",
+          url: pageUrl()
+        });
+        // si la compartición nativa fue exitosa, cerrar el modal
+        shareModal.classList.remove("open");
+        return;
+      }catch(e){ /* usuario canceló o falló: mantener modal como respaldo */ }
+    }
+  }
+
+  shareBtn.addEventListener("click", nativeShareOrModal);
+  closeModal.addEventListener("click", () => shareModal.classList.remove("open"));
+  shareModal.addEventListener("click", (e) => { if(e.target === shareModal) shareModal.classList.remove("open"); });
+
+  copyUrlBtn.addEventListener("click", async () => {
+    const url = pageUrl();
+    try{ await navigator.clipboard.writeText(url); }
+    catch(e){
+      const tmp = document.createElement("textarea");
+      tmp.value = url; document.body.appendChild(tmp); tmp.select();
+      document.execCommand("copy"); document.body.removeChild(tmp);
+    }
+    showToast("Enlace copiado");
+  });
+
+  /* =========================================================
+     10. Init
+     ========================================================= */
+  setCurrency("USD");
+  fetchRates(false);
+})();
+</script>
+</body>
+</html>
